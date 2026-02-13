@@ -1,0 +1,632 @@
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cerberus: Benchmark & Estrategia de Controles</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #F5F5F0; /* Warm Neutral */
+        color: #1F2937;
+    }
+
+    /* Smooth Scrolling */
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* Chart Container Utilities */
+    .chart-container {
+        position: relative;
+        width: 100%;
+        margin-left: auto;
+        margin-right: auto;
+        background: white;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .chart-height-sm { height: 300px; max-height: 300px; }
+    .chart-height-md { height: 400px; max-height: 400px; }
+    .chart-height-lg { height: 500px; max-height: 500px; }
+
+    /* Custom Flowchart CSS (No SVG) */
+    .flow-node {
+        background: white;
+        border: 2px solid #E5E7EB;
+        border-radius: 0.5rem;
+        padding: 1rem;
+        text-align: center;
+        position: relative;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .flow-node:hover {
+        border-color: #F59E0B;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .flow-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #9CA3AF;
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    /* Navigation Active State */
+    .nav-link.active {
+        color: #F59E0B;
+        border-bottom: 2px solid #F59E0B;
+    }
+
+    /* Card Hover Effects */
+    .interactive-card {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    .interactive-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        border-color: #F59E0B;
+    }
+    .interactive-card.selected {
+        border-color: #F59E0B;
+        background-color: #FFFBEB;
+    }
+</style>
+</head>
+<body class="antialiased">
+
+<!-- Navigation -->
+<nav class="bg-white shadow-sm sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+            <div class="flex items-center">
+                <div class="flex-shrink-0 flex items-center gap-2">
+                    <span class="text-2xl text-yellow-500">●</span>
+                    <span class="font-bold text-xl tracking-tight text-gray-800">Cerberus <span class="font-light text-gray-500">| Intelligence</span></span>
+                </div>
+            </div>
+            <div class="hidden sm:flex sm:space-x-8 items-center">
+                <a href="#vision" class="nav-link active px-1 pt-1 text-sm font-medium text-gray-900">Visión & Horizontes</a>
+                <a href="#benchmark" class="nav-link px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-900">Benchmark Global</a>
+                <a href="#analysis" class="nav-link px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-900">Análisis Detallado</a>
+                <a href="#architecture" class="nav-link px-1 pt-1 text-sm font-medium text-gray-500 hover:text-gray-900">Arquitectura</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-16">
+
+    <!-- SECTION 1: Vision & Intro -->
+    <section id="vision" class="animate-fade-in">
+        <div class="text-center max-w-3xl mx-auto mb-12">
+            <h1 class="text-4xl font-extrabold text-gray-900 tracking-tight sm:text-5xl mb-4">
+                De la Reacción a la <span class="text-yellow-500">Inteligencia Activa</span>
+            </h1>
+            <p class="text-lg text-gray-600">
+                Evolucionando el ecosistema de controles de riesgo de Mercado Libre. Pasando de herramientas manuales y estáticas a una plataforma <strong>Low-Code, Escalable y Predictiva</strong>.
+            </p>
+        </div>
+
+        <!-- Horizons Interactive Component -->
+        <div class="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Los Tres Horizontes de Innovación</h2>
+                <p class="text-gray-500 text-sm">Selecciona una etapa para ver la evolución estratégica del producto.</p>
+            </div>
+
+            <!-- Horizon Controls -->
+            <div class="flex justify-between items-center mb-8 relative">
+                <!-- Connecting Line -->
+                <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-200 -z-0"></div>
+                
+                <button onclick="updateHorizon('h1')" id="btn-h1" class="horizon-btn relative z-10 bg-white border-4 border-yellow-500 rounded-full w-16 h-16 flex items-center justify-center font-bold text-gray-700 shadow-sm focus:outline-none transform hover:scale-110 transition duration-200">H1</button>
+                <button onclick="updateHorizon('h2')" id="btn-h2" class="horizon-btn relative z-10 bg-white border-4 border-gray-300 rounded-full w-16 h-16 flex items-center justify-center font-bold text-gray-500 shadow-sm focus:outline-none transform hover:scale-110 transition duration-200">H2</button>
+                <button onclick="updateHorizon('h3')" id="btn-h3" class="horizon-btn relative z-10 bg-white border-4 border-gray-300 rounded-full w-16 h-16 flex items-center justify-center font-bold text-gray-500 shadow-sm focus:outline-none transform hover:scale-110 transition duration-200">H3</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <!-- Text Content -->
+                <div id="horizon-content" class="flex flex-col justify-center">
+                    <h3 class="text-xl font-bold text-gray-900 mb-2">H1: Fundación y Estabilidad</h3>
+                    <p class="text-gray-600 mb-4">
+                        Foco en reemplazar procesos manuales y hojas de cálculo. Implementación del motor de reglas básico y visualizador de alertas.
+                    </p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span class="text-sm text-gray-700">Visualizador de Alertas (CSV Download)</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span class="text-sm text-gray-700">ABM Rule Engine (Low Code Básico)</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-green-500 mr-2">✓</span>
+                            <span class="text-sm text-gray-700">Gestión de Teams y Accesos</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Chart Content -->
+                <div class="chart-container chart-height-sm">
+                    <canvas id="horizonChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 2: Global Benchmark -->
+    <section id="benchmark" class="scroll-mt-24">
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-4">Benchmark World Class</h2>
+            <p class="text-gray-600 max-w-4xl">
+                Para definir el futuro de Cerberus, analizamos soluciones líderes en la industria (B2B) y cómo gigantes tecnológicos (Peers) resuelven problemas similares. El objetivo es combinar la <strong>agilidad</strong> de una herramienta interna con la <strong>robustez</strong> de un producto Enterprise.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Market Landscape Scatter Plot -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-md p-6 border border-gray-100">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Panorama Competitivo: Agilidad vs. Inteligencia</h3>
+                    <span class="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded">Interactivo</span>
+                </div>
+                <div class="chart-container chart-height-md w-full">
+                    <div id="scatterPlot" class="w-full h-full"></div>
+                </div>
+                <div class="mt-4 text-xs text-gray-500 flex justify-between">
+                    <span>← Más Rígido / Más Flexible →</span>
+                    <span>↓ Reactivo / Proactivo ↑</span>
+                </div>
+            </div>
+
+            <!-- Insights Panel -->
+            <div class="space-y-4">
+                <div class="bg-indigo-50 border-l-4 border-indigo-500 p-4 rounded shadow-sm">
+                    <h4 class="font-bold text-indigo-900 text-sm mb-1">El Modelo Amazon (Peer)</h4>
+                    <p class="text-xs text-indigo-800">
+                        Amazon utiliza herramientas internas altamente automatizadas ("Andon Cords") conectadas a AWS Fraud Detector. Su foco es la <strong>resolución automática</strong> sin intervención humana.
+                    </p>
+                </div>
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded shadow-sm">
+                    <h4 class="font-bold text-blue-900 text-sm mb-1">El Modelo Walmart (Peer)</h4>
+                    <p class="text-xs text-blue-800">
+                        Enfoque en "Retail Link" y trazabilidad de Supply Chain. Fuerte en integración IoT y logística física, menos enfocado en Marketplace digital puro.
+                    </p>
+                </div>
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded shadow-sm">
+                    <h4 class="font-bold text-red-900 text-sm mb-1">Mobileum RAID (B2B)</h4>
+                    <p class="text-xs text-red-800">
+                        Estándar en Telco y Fintech. Extremadamente robusto en auditoría y Revenue Assurance, pero costoso y con tiempos de implementación largos (baja agilidad).
+                    </p>
+                </div>
+                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded shadow-sm">
+                    <h4 class="font-bold text-yellow-900 text-sm mb-1">Cerberus (Target)</h4>
+                    <p class="text-xs text-yellow-800">
+                        Buscamos el "Sweet Spot": La flexibilidad del Low-Code (como Salesforce) con la potencia de datos de una solución interna (BigQuery nativo).
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: Detailed Analysis & Gap -->
+    <section id="analysis" class="scroll-mt-24">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            
+            <!-- Radar Chart: Capabilities Gap -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Análisis de Brechas: Cerberus vs. Mercado</h3>
+                <p class="text-sm text-gray-500 mb-6">Comparativa de madurez funcional entre el estado actual de Cerberus y el promedio de soluciones World Class.</p>
+                <div class="chart-container chart-height-md mx-auto max-w-lg">
+                    <canvas id="radarChart"></canvas>
+                </div>
+                <div class="mt-4 flex justify-center space-x-4">
+                    <button onclick="updateRadar('current')" class="px-3 py-1 text-xs font-semibold bg-gray-200 text-gray-700 rounded hover:bg-gray-300">Ver Actual</button>
+                    <button onclick="updateRadar('future')" class="px-3 py-1 text-xs font-semibold bg-yellow-100 text-yellow-800 rounded hover:bg-yellow-200">Ver Proyección (H3)</button>
+                </div>
+            </div>
+
+            <!-- Feature Comparison Matrix -->
+            <div class="bg-white rounded-xl shadow-lg p-6 flex flex-col">
+                <h3 class="text-lg font-bold text-gray-800 mb-4">Matriz de Capacidades</h3>
+                <div class="overflow-auto flex-grow">
+                    <table class="min-w-full text-sm text-left text-gray-600">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3">Feature</th>
+                                <th class="px-4 py-3 text-yellow-600 font-bold">Cerberus</th>
+                                <th class="px-4 py-3">RAID</th>
+                                <th class="px-4 py-3">Amazon</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium">Low-Code Rule Engine</td>
+                                <td class="px-4 py-3 text-green-600 font-bold">Alto</td>
+                                <td class="px-4 py-3 text-yellow-600">Medio</td>
+                                <td class="px-4 py-3 text-red-500">Bajo (Dev heavy)</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium">Integración Data Lake</td>
+                                <td class="px-4 py-3 text-green-600 font-bold">Nativo (BQ)</td>
+                                <td class="px-4 py-3 text-yellow-600">Conectores</td>
+                                <td class="px-4 py-3 text-green-600">Nativo</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium">Case Management</td>
+                                <td class="px-4 py-3 text-yellow-600">Implementado 2025 (evolucionando)</td>
+                                <td class="px-4 py-3 text-green-600">Avanzado</td>
+                                <td class="px-4 py-3 text-green-600">Automatizado</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium">IA Predictiva</td>
+                                <td class="px-4 py-3 text-red-500">Roadmap (H3)</td>
+                                <td class="px-4 py-3 text-green-600">Incluido</td>
+                                <td class="px-4 py-3 text-green-600">Core</td>
+                            </tr>
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3 font-medium">Costo / TCO</td>
+                                <td class="px-4 py-3 text-green-600 font-bold">Bajo</td>
+                                <td class="px-4 py-3 text-red-500">Alto</td>
+                                <td class="px-4 py-3 text-green-600">Bajo (Interno)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 p-3 bg-gray-50 rounded text-xs text-gray-500 italic">
+                    *Nota: "Low-Code" es clave para Business Controlling para reducir dependencia de equipos de IT.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 4: Architecture & Process -->
+    <section id="architecture" class="scroll-mt-24">
+        <div class="bg-gray-900 rounded-2xl p-8 text-white shadow-xl">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold mb-4">Arquitectura de Solución (Visión H3)</h2>
+                <p class="text-gray-400 max-w-2xl mx-auto">
+                    Cerberus orquesta el flujo completo desde la detección hasta la resolución, integrando machine learning para la toma de decisiones autónoma.
+                </p>
+            </div>
+
+            <!-- Responsive Flowchart Layout -->
+            <div class="flex flex-col md:flex-row justify-between items-stretch gap-4 relative max-w-6xl mx-auto">
+                
+                <!-- Step 1 -->
+                <div class="flow-node bg-gray-800 border-gray-700 flex-1">
+                    <div class="text-2xl mb-2">📥</div>
+                    <h4 class="font-bold text-yellow-500 mb-1">Ingesta</h4>
+                    <p class="text-xs text-gray-400">BigQuery, APIs, Eventos en Tiempo Real</p>
+                </div>
+
+                <!-- Arrow -->
+                <div class="flow-arrow hidden md:flex">→</div>
+                <div class="flow-arrow md:hidden">↓</div>
+
+                <!-- Step 2 -->
+                <div class="flow-node bg-gray-800 border-gray-700 flex-1 ring-2 ring-yellow-500 ring-opacity-50">
+                    <div class="text-2xl mb-2">⚙️</div>
+                    <h4 class="font-bold text-yellow-500 mb-1">Rule Engine</h4>
+                    <p class="text-xs text-gray-400">Low-Code Logic, Thresholds, Tendencias</p>
+                </div>
+
+                <!-- Arrow -->
+                <div class="flow-arrow hidden md:flex">→</div>
+                <div class="flow-arrow md:hidden">↓</div>
+
+                <!-- Step 3 -->
+                <div class="flow-node bg-gray-800 border-gray-700 flex-1">
+                    <div class="text-2xl mb-2">🧠</div>
+                    <h4 class="font-bold text-purple-400 mb-1">IA Analysis</h4>
+                    <p class="text-xs text-gray-400">Detección de Anomalías (ML), Predicción</p>
+                </div>
+
+                <!-- Arrow -->
+                <div class="flow-arrow hidden md:flex">→</div>
+                <div class="flow-arrow md:hidden">↓</div>
+
+                <!-- Step 4 -->
+                <div class="flow-node bg-gray-800 border-gray-700 flex-1">
+                    <div class="text-2xl mb-2">🛡️</div>
+                    <h4 class="font-bold text-green-400 mb-1">Case Mgmt</h4>
+                    <p class="text-xs text-gray-400">Asignación automática, SLA Tracking</p>
+                </div>
+            </div>
+
+            <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                <div class="p-4 bg-gray-800 rounded-lg">
+                    <span class="block text-3xl font-bold text-white mb-1">-40%</span>
+                    <span class="text-xs text-gray-400 uppercase tracking-wider">Horas/Hombre</span>
+                </div>
+                <div class="p-4 bg-gray-800 rounded-lg">
+                    <span class="block text-3xl font-bold text-white mb-1">100%</span>
+                    <span class="text-xs text-gray-400 uppercase tracking-wider">Trazabilidad</span>
+                </div>
+                <div class="p-4 bg-gray-800 rounded-lg">
+                    <span class="block text-3xl font-bold text-white mb-1">Real-time</span>
+                    <span class="text-xs text-gray-400 uppercase tracking-wider">Detección</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="bg-white border-t border-gray-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 flex justify-between items-center">
+        <p class="text-sm text-gray-500">© 2024 Business Controlling IT - Mercado Libre</p>
+        <p class="text-sm text-gray-400">Confidencial - Uso Interno</p>
+    </div>
+</footer>
+
+<!-- JavaScript Application Logic -->
+<script>
+    // --- DATA STORE ---
+    const horizonsData = {
+        h1: {
+            title: "H1: Fundación y Estabilidad (Pasado/Presente)",
+            text: "El foco inicial fue reemplazar la manualidad. Se creó el 'ABM de Controles' para centralizar la lógica y el 'Visualizador de Alertas' para dar visibilidad básica. El éxito fue la adopción por parte de los equipos de Shipping.",
+            chartLabel: "Nivel de Digitalización",
+            chartData: [20, 40, 60, 10, 5],
+            color: "#9CA3AF" // Gray
+        },
+        h2: {
+            title: "H2: Gestión Táctica (Presente/Q3-Q4)",
+            text: "Introducción del 'Case Management'. Ya no solo detectamos, gestionamos. Se implementan KPIs predefinidos y customizables. Se inicia la conciliación automática financiera y logística.",
+            chartLabel: "Capacidad de Gestión",
+            chartData: [50, 70, 80, 50, 30],
+            color: "#F59E0B" // MeLi Yellow
+        },
+        h3: {
+            title: "H3: Inteligencia Autónoma (Futuro)",
+            text: "Visión End Game. Controles de tendencia autónomos. El sistema predice desviaciones antes de que impacten el P&L. Automatización total de la conciliación y 'Self-Healing' de procesos.",
+            chartLabel: "Nivel de Inteligencia",
+            chartData: [90, 95, 100, 95, 90],
+            color: "#7C3AED" // Violet for Future/AI
+        }
+    };
+
+    const radarDataSets = {
+        current: {
+            label: "Cerberus Actual (H1)",
+            data: [60, 40, 30, 80, 50],
+            borderColor: "#9CA3AF",
+            backgroundColor: "rgba(156, 163, 175, 0.2)"
+        },
+        future: {
+            label: "Visión Cerberus (H3)",
+            data: [90, 95, 90, 95, 90],
+            borderColor: "#F59E0B",
+            backgroundColor: "rgba(245, 158, 11, 0.2)"
+        }
+    };
+
+    // --- CHART INSTANCES ---
+    let horizonChartInstance = null;
+    let radarChartInstance = null;
+
+    // --- INIT FUNCTION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        initHorizonChart();
+        initScatterPlot();
+        initRadarChart();
+        
+        // Set initial state
+        updateHorizon('h1');
+    });
+
+    // --- HORIZON LOGIC ---
+    function updateHorizon(horizonKey) {
+        const data = horizonsData[horizonKey];
+        const contentDiv = document.getElementById('horizon-content');
+        
+        // Update Text with simple fade effect
+        contentDiv.style.opacity = 0;
+        setTimeout(() => {
+            contentDiv.innerHTML = `
+                <h3 class="text-xl font-bold text-gray-900 mb-2">${data.title}</h3>
+                <p class="text-gray-600 mb-4">${data.text}</p>
+                <div class="inline-block px-3 py-1 bg-gray-100 rounded-full text-xs font-semibold text-gray-600">
+                    ${horizonKey.toUpperCase()} Focus
+                </div>
+            `;
+            contentDiv.style.opacity = 1;
+        }, 200);
+
+        // Update Buttons
+        document.querySelectorAll('.horizon-btn').forEach(btn => {
+            btn.classList.remove('border-yellow-500', 'text-gray-700');
+            btn.classList.add('border-gray-300', 'text-gray-500');
+        });
+        const activeBtn = document.getElementById(`btn-${horizonKey}`);
+        activeBtn.classList.remove('border-gray-300', 'text-gray-500');
+        activeBtn.classList.add('border-yellow-500', 'text-gray-700');
+
+        // Update Chart
+        updateHorizonChart(data);
+    }
+
+    function initHorizonChart() {
+        const ctx = document.getElementById('horizonChart').getContext('2d');
+        horizonChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Centralización', 'Gestión', 'Automatización', 'Conciliación', 'Predicción'],
+                datasets: [{
+                    label: 'Nivel de Madurez',
+                    data: [0,0,0,0,0],
+                    backgroundColor: '#F59E0B',
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, max: 100, display: false },
+                    x: { grid: { display: false } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    function updateHorizonChart(data) {
+        if(!horizonChartInstance) return;
+        horizonChartInstance.data.datasets[0].data = data.chartData;
+        horizonChartInstance.data.datasets[0].backgroundColor = data.color;
+        horizonChartInstance.data.datasets[0].label = data.chartLabel;
+        horizonChartInstance.update();
+    }
+
+    // --- SCATTER PLOT LOGIC (PLOTLY) ---
+    function initScatterPlot() {
+        const trace1 = {
+            x: [8.5], y: [6], // Cerberus: High Flex, Mid AI
+            mode: 'markers+text',
+            type: 'scatter',
+            name: 'Cerberus (MeLi)',
+            text: ['<b>Cerberus</b>'],
+            textposition: 'top center',
+            marker: { size: 25, color: '#F59E0B', line: {color: 'white', width: 2} }
+        };
+
+        const trace2 = {
+            x: [4], y: [9], // Amazon: Low Flex (Standardized), High AI
+            mode: 'markers+text',
+            type: 'scatter',
+            name: 'Amazon',
+            text: ['Amazon'],
+            textposition: 'top center',
+            marker: { size: 18, color: '#374151' }
+        };
+
+        const trace3 = {
+            x: [3], y: [7], // RAID: Low Flex (Rigid), Mid-High AI
+            mode: 'markers+text',
+            type: 'scatter',
+            name: 'RAID (Mobileum)',
+            text: ['RAID'],
+            textposition: 'bottom center',
+            marker: { size: 15, color: '#EF4444' }
+        };
+
+        const trace4 = {
+            x: [5], y: [8], // Walmart: Mid Flex, High Supply Chain Tech
+            mode: 'markers+text',
+            type: 'scatter',
+            name: 'Walmart',
+            text: ['Walmart'],
+            textposition: 'top right',
+            marker: { size: 15, color: '#3B82F6' }
+        };
+
+        const layout = {
+            title: { text: '' },
+            xaxis: { 
+                title: 'Flexibilidad & Low-Code', 
+                range: [1, 10],
+                showgrid: true,
+                zeroline: false
+            },
+            yaxis: { 
+                title: 'Nivel de Automatización (IA)', 
+                range: [1, 10],
+                showgrid: true,
+                zeroline: false
+            },
+            hovermode: 'closest',
+            showlegend: true,
+            legend: { orientation: 'h', y: -0.2 },
+            margin: {t: 20, l: 50, r: 20, b: 50}
+        };
+
+        Plotly.newPlot('scatterPlot', [trace1, trace2, trace3, trace4], layout, {responsive: true, displayModeBar: false});
+    }
+
+    // --- RADAR CHART LOGIC ---
+    function initRadarChart() {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        radarChartInstance = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Escalabilidad', 'Mantenibilidad', 'User Experience', 'Flexibilidad', 'Inteligencia (AI)'],
+                datasets: [radarDataSets.current]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { display: true },
+                        suggestedMin: 0,
+                        suggestedMax: 100,
+                        ticks: { display: false } // Hide numbers for cleaner look
+                    }
+                },
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+    }
+
+    function updateRadar(mode) {
+        if(!radarChartInstance) return;
+        
+        // We want to show comparison, so if "future" is clicked, show both. If "current", show only current.
+        if (mode === 'future') {
+            radarChartInstance.data.datasets = [radarDataSets.current, radarDataSets.future];
+        } else {
+            radarChartInstance.data.datasets = [radarDataSets.current];
+        }
+        radarChartInstance.update();
+    }
+
+    // --- LABEL WRAPPING UTILITY (Required by prompt) ---
+    function splitLabel(str, maxLen = 16) {
+        if (str.length <= maxLen) return str;
+        const words = str.split(' ');
+        const lines = [];
+        let currentLine = words[0];
+        for (let i = 1; i < words.length; i++) {
+            if (currentLine.length + 1 + words[i].length <= maxLen) {
+                currentLine += ' ' + words[i];
+            } else {
+                lines.push(currentLine);
+                currentLine = words[i];
+            }
+        }
+        lines.push(currentLine);
+        return lines;
+    }
+
+    // Chart.js Tooltip Configuration for Multi-line
+    Chart.defaults.plugins.tooltip.callbacks.title = function(tooltipItems) {
+        const item = tooltipItems[0];
+        let label = item.chart.data.labels[item.dataIndex];
+        if (Array.isArray(label)) {
+            return label.join(' ');
+        } else {
+            return label;
+        }
+    };
+
+</script>
+</body>
+</html>
